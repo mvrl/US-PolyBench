@@ -135,6 +135,39 @@ def test_the_report_reads_any_finished_chunk_count_and_groups_on_shared_evaluati
     assert len(per_evaluation) == 1 and np.isclose(per_evaluation["m"].iloc[0], 0.4)
 
 
+def test_probe_without_chunk_runs_the_whole_evaluation_preparing_once(bench, monkeypatch):
+    from us_polybench import cli
+
+    root, ids, x = bench
+    labels = pd.read_parquet(root / "labels" / "census" / f"{BANK}.parquet")
+    labels["label__value_mean"] = x @ [0, 0, 0, 1, 0, 0]  # a second variable: two chunks
+    labels["eligible__value_mean"] = True
+    labels.to_parquet(root / "labels" / "census" / f"{BANK}.parquet")
+    monkeypatch.setitem(probe.TASKS, "census", probe.TASKS["census"].__class__(
+        "zcta-conus", "census", "census", chunks=2))
+    monkeypatch.setitem(cli.TASKS, "census", probe.TASKS["census"])
+    out = root / "results"
+    cli.main(["probe", "census", "toy", "--features", str(root), "--out", str(out)])
+    folder = out / "toy" / "census" / "s0-10deg-fold0"
+    assert sorted(f.name for f in folder.glob("*.json")) == ["c0of2.json", "c1of2.json"]
+    monkeypatch.setattr(report, "SEEDS", (0,))
+    monkeypatch.setattr(report, "SCALES", (10,))
+    monkeypatch.setattr(report, "FOLDS", (0,))
+    assert len(report.scores(out, ["toy"], ["census"])) == 1  # one finished evaluation
+
+    class Counting(Stored):
+        prepared = 0
+
+        def prepare(self, bank, ids):
+            Counting.prepared += 1
+            super().prepare(bank, ids)
+
+    pooling = Counting(root)
+    for chunk in range(2):
+        probe.run("census", "counted", pooling, 0, 10, 0, chunk, 2, out)
+    assert Counting.prepared == 1  # once per evaluation, not per chunk
+
+
 def test_ridge_matches_the_normal_equations():
     rng = np.random.default_rng(1)
     x, y = rng.normal(size=(80, 5)), rng.normal(size=(80, 2))

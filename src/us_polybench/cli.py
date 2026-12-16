@@ -1,6 +1,6 @@
 """The `us-polybench` command.
 
-    us-polybench probe TASK METHOD --seed 0 --scale 10 --fold 0 [--chunk 0 --chunks 3]
+    us-polybench probe TASK METHOD --seed 0 --scale 10 --fold 0   # every chunk; --chunk K: one
     us-polybench plan METHOD TASK...            # one `probe` line per evaluation chunk
     us-polybench embed ENCODER BANK [--weights DIR] [--device cuda]   # a point encoder's features
     us-polybench report METHOD... [--tasks census health] [--against METHOD]
@@ -29,13 +29,14 @@ def main(argv=None) -> None:
         return
     parser = argparse.ArgumentParser(prog="us-polybench", description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    probe = commands.add_parser("probe", help="run one evaluation chunk for a task and method")
+    probe = commands.add_parser("probe", help="run one evaluation (or one chunk of it) of a method")
     probe.add_argument("task", choices=TASKS)
     probe.add_argument("method")
     probe.add_argument("--seed", type=int, choices=SEEDS, default=0)
     probe.add_argument("--scale", type=int, choices=SCALES, default=10)
     probe.add_argument("--fold", type=int, choices=FOLDS, default=0)
-    probe.add_argument("--chunk", type=int, default=0)
+    probe.add_argument("--chunk", type=int,
+                       help="one chunk of the task's variables (default: every chunk, in turn)")
     probe.add_argument("--chunks", type=int, help="number of variable chunks for parallel runs")
     probe.add_argument("--features", type=Path, help="directory of precomputed <bank>.npz/.parquet")
     probe.add_argument("--probe", choices=("ridge", "chunked"), default="ridge",
@@ -67,7 +68,7 @@ def run_probe(args) -> None:
     from us_polybench import methods, probe
 
     chunks = args.chunks or TASKS[args.task].chunks
-    if not 0 <= args.chunk < chunks:
+    if args.chunk is not None and not 0 <= args.chunk < chunks:
         raise SystemExit(f"--chunk {args.chunk}: the chunks are 0 to {chunks - 1}")
 
     options = {} if args.features else {"device": args.device}
@@ -75,8 +76,9 @@ def run_probe(args) -> None:
         options["path"] = args.weights
     pooling = methods.load(args.method, args.features, args.probe, **options)
     name = getattr(pooling, "name", args.method)
-    probe.run(args.task, name, pooling, args.seed, args.scale, args.fold, args.chunk,
-              chunks, args.out.resolve())  # fmt: skip
+    for chunk in range(chunks) if args.chunk is None else [args.chunk]:
+        probe.run(args.task, name, pooling, args.seed, args.scale, args.fold, chunk,
+                  chunks, args.out.resolve())  # fmt: skip
 
 
 def run_plan(args) -> None:

@@ -73,7 +73,10 @@ def run(task: str, method: str, pooling: Pooling, seed: int, scale: int, fold: i
     started = time.time()
     ev = evaluation(TASKS[task], bank_of(task, seed), scale, fold, chunk, chunks)
     ids = ev.outer.polygon_id.to_numpy(str)
-    pooling.prepare(ev.bank, ids)
+    prepared = (ev.bank, hashlib.sha256(ids.tobytes()).hexdigest())
+    if getattr(pooling, "_prepared_for", None) != prepared:  # once per evaluation, not per chunk
+        pooling.prepare(ev.bank, ids)
+        pooling._prepared_for = prepared
     state = State(ev, pooling, PROBES[pooling.probe])
     rows, frames = [], []
     for target in ev.targets:
