@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "us-polybench"
+version = "0.1.0"
+description = "US-PolyBench: a polygon benchmark for Earth embeddings. Unions of US ZIP codes and counties, asked about all of their land and about one part of it (its people, cropland, forest)."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "pyarrow>=14",
+  "scipy>=1.10",
+  "shapely>=2.0",
+  "pyproj>=3.6",                         # interior points (Equal Earth areas)
+  "huggingface_hub>=0.32",               # `hf download` CLI for benchmark data
+]
+
+[project.optional-dependencies]
+encoders = ["torch>=2.1", "safetensors>=0.4"]  # the baselines
+build = ["geopandas>=0.14", "rasterio>=1.3"]  # rebuilding the data from sources
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+us-polybench = "us_polybench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"us_polybench.build" = ["copdem30_tiles.txt"]  # the elevation tiles the slope labels read
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["src/us_polybench/_vendor"]  # TTE, as published
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]

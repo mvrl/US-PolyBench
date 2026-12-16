@@ -1,0 +1,15 @@
+[
+  {
+    "name": "tte",
+    "upstream": "https://github.com/MVRL/TTE",
+    "revision": null,
+    "changes": "Location-encoder-only extraction with package-relative imports; SatCLIP's trusted checkpoint loader passes weights_only=False; trailing whitespace removed.",
+    "files": {
+      "LICENSE": "76d355ef51a0323ef2416db0dce3985c08da97d5cb4835424ae88abd8eb5f6df",
+      "__init__.py": "6a8128c254ef24e4a42d322b2ce3d565612f108ab18fe4fe875cc54ead8d688a",
+      "load.py": "bdeaa9cfc2ecd4a260d0fb8ab4608a9556e89929460c64668867aee04a93b12d",
+      "location_encoder.py": "ed107d7e452527d9676109016c39d330d67a5109f369aceb2d4e2c2523599f69",
+      "model.py": "27a4d4aec7a11c89cd184f3bf815591ba0fc47423d70c968b9213d9591b13c9b"
+    }
+  }
+]
